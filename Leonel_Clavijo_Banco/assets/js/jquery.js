@@ -1,53 +1,59 @@
+// Simulador educativo local. No usar identificadores ni claves reales.
+// Las siguientes cuentas son ejemplos públicos y no autentican servicios externos.
 const clientes = [
-    { nombre: 'Juan Pérez', identificador: 'juan123', clave: '1234', saldo: 5000 },
-    { nombre: 'Ana Gómez', identificador: 'ana456', clave: '5678', saldo: 3000 },
-    { nombre: 'Carlos Ruiz', identificador: 'carlos789', clave: 'abcd', saldo: 7000 }
+    { nombre: 'Cliente demo 1', identificador: 'demo1', clave: 'demo1', saldo: 5000 },
+    { nombre: 'Cliente demo 2', identificador: 'demo2', clave: 'demo2', saldo: 3000 },
+    { nombre: 'Cliente demo 3', identificador: 'demo3', clave: 'demo3', saldo: 7000 }
 ];
 
+let usuarioActivo = null;
 function validarUsuario(identificador, clave) {
     return clientes.find(cliente => cliente.identificador === identificador && cliente.clave === clave);
 }
 
-$('#login').click(function() {
-    const identificador = $('#identificador').val();
-    const clave = $('#clave').val();
-    const usuario = validarUsuario(identificador, clave);
+function leerMonto(mensaje) {
+    const entrada = prompt(mensaje);
+    if (entrada === null) return null;
+    const texto = entrada.trim();
+    const monto = Number(texto);
+    return /^\d+$/.test(texto) && Number.isSafeInteger(monto) && monto > 0 ? monto : null;
+}
+const mostrar = texto => $('#resultado').text(texto);
 
-    if (usuario) {
-        $('#menu').show();
-        $('#resultado').html(`<p>Bienvenido ${usuario.nombre}</p>`);
-    } else {
-        $('#resultado').html('<p>Error: Identificador o clave incorrectos.</p>');
+$('#login').on('click', () => {
+    usuarioActivo = validarUsuario($('#identificador').val(), $('#clave').val()) || null;
+    $('#clave').val('');
+    $('#menu').toggle(Boolean(usuarioActivo));
+    mostrar(usuarioActivo ? 'Bienvenido ' + usuarioActivo.nombre : 'Error: Identificador o clave incorrectos.');
+});
+
+$('#saldo').on('click', () => {
+    if (!usuarioActivo) return mostrar('Debe iniciar sesión.');
+    mostrar('Su saldo actual es de: $ ' + usuarioActivo.saldo + ' CLP');
+});
+
+$('#giro').on('click', () => {
+    if (!usuarioActivo) return mostrar('Debe iniciar sesión.');
+    const monto = leerMonto('Ingrese el monto a girar:');
+    if (monto === null) return mostrar('Operación cancelada o monto inválido.');
+    if (monto > usuarioActivo.saldo) return mostrar('Error: Fondos insuficientes.');
+    usuarioActivo.saldo -= monto;
+    mostrar('Giro realizado. Su nuevo saldo es de: $ ' + usuarioActivo.saldo + ' CLP');
+});
+
+$('#deposito').on('click', () => {
+    if (!usuarioActivo) return mostrar('Debe iniciar sesión.');
+    const monto = leerMonto('Ingrese el monto a depositar:');
+    if (monto === null || !Number.isSafeInteger(usuarioActivo.saldo + monto)) {
+        return mostrar('Operación cancelada o monto inválido.');
     }
+    usuarioActivo.saldo += monto;
+    mostrar('Depósito realizado. Su nuevo saldo es de: $ ' + usuarioActivo.saldo + ' CLP');
 });
 
-$('#saldo').click(function() {
-    const identificador = $('#identificador').val();
-    const usuario = validarUsuario(identificador, $('#clave').val());
-    $('#resultado').html(`<p>Su saldo actual es de: ${usuario.saldo} CLP</p>`);
-});
-
-$('#giro').click(function() {
-    const identificador = $('#identificador').val();
-    const usuario = validarUsuario(identificador, $('#clave').val());
-    const monto = prompt('Ingrese el monto a girar:');
-    if (monto <= usuario.saldo) {
-        usuario.saldo -= monto;
-        $('#resultado').html(`<p>Giro realizado. Su nuevo saldo es de: ${usuario.saldo} CLP</p>`);
-    } else {
-        $('#resultado').html('<p>Error: Fondos insuficientes.</p>');
-    }
-});
-
-$('#deposito').click(function() {
-    const identificador = $('#identificador').val();
-    const usuario = validarUsuario(identificador, $('#clave').val());
-    const monto = prompt('Ingrese el monto a depositar:');
-    usuario.saldo += monto;
-    $('#resultado').html(`<p>Depósito realizado. Su nuevo saldo es de: ${usuario.saldo} CLP</p>`);
-});
-
-$('#salir').click(function() {
+$('#salir').on('click', () => {
+    usuarioActivo = null;
+    $('#identificador, #clave').val('');
     $('#menu').hide();
-    $('#resultado').html('<p>Sesión finalizada.</p>');
+    mostrar('Sesión finalizada.');
 });

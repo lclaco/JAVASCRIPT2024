@@ -1,3 +1,46 @@
+// Calculadora de expresiones aritméticas, sin evaluar código JavaScript.
+function evaluateArithmetic(expression) {
+    const input = String(expression).trim();
+    if (!input || input.length > 100) throw new Error('Expresión inválida');
+    const tokens = input.match(/\d+(?:\.\d+)?|[+*/-]/g) || [];
+    if (tokens.join('') !== input) throw new Error('Expresión inválida');
+    let cursor = 0;
+
+    function readNumber() {
+        let sign = 1;
+        if (tokens[cursor] === '-') {
+            cursor++;
+            sign = -1;
+        }
+        const token = tokens[cursor++];
+        if (token === undefined || !/^\d+(?:\.\d+)?$/.test(token)) {
+            throw new Error('Número inválido');
+        }
+        return sign * Number(token);
+    }
+
+    function readTerm() {
+        let result = readNumber();
+        while (tokens[cursor] === '*' || tokens[cursor] === '/') {
+            const op = tokens[cursor++];
+            const value = readNumber();
+            result = op === '*' ? result * value : result / value;
+        }
+        return result;
+    }
+
+    let result = readTerm();
+    while (tokens[cursor] === '+' || tokens[cursor] === '-') {
+        const op = tokens[cursor++];
+        const value = readTerm();
+        result = op === '+' ? result + value : result - value;
+    }
+    if (cursor !== tokens.length || !Number.isFinite(result)) {
+        throw new Error('Resultado inválido');
+    }
+    return result;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     // Evento espera para iconos de habilidades
     const skillIcons = document.querySelectorAll('.skill-icon a');
@@ -32,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.calculate = function () {
         try {
-            display.value = eval(display.value);
+            display.value = evaluateArithmetic(display.value);
         } catch {
             display.value = 'Error';
         }

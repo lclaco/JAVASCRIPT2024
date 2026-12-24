@@ -1,65 +1,61 @@
-//Definición de Usuarios
-
+// Simulador educativo local. No usar identificadores ni claves reales.
+// Las siguientes cuentas son ejemplos públicos y no autentican servicios externos.
 const clientes = [
-  { nombre: 'Juan Pérez', identificador: 'juan123', clave: '1234', saldo: 5000 },
-  { nombre: 'Ana Gómez', identificador: 'ana456', clave: '5678', saldo: 3000 },
-  { nombre: 'Carlos Ruiz', identificador: 'carlos789', clave: 'abcd', saldo: 7000 }
+    { nombre: 'Cliente demo 1', identificador: 'demo1', clave: 'demo1', saldo: 5000 },
+    { nombre: 'Cliente demo 2', identificador: 'demo2', clave: 'demo2', saldo: 3000 },
+    { nombre: 'Cliente demo 3', identificador: 'demo3', clave: 'demo3', saldo: 7000 }
 ];
 
-
-//Validación de Usuario
-
+let usuarioActivo = null;
 function validarUsuario(identificador, clave) {
-  return clientes.find(cliente => cliente.identificador === identificador && cliente.clave === clave);
+    return clientes.find(cliente => cliente.identificador === identificador && cliente.clave === clave);
 }
 
-//Manejo del Menú y Operaciones
+function leerMonto(mensaje) {
+    const entrada = prompt(mensaje);
+    if (entrada === null) return null;
+    const texto = entrada.trim();
+    const monto = Number(texto);
+    return /^\d+$/.test(texto) && Number.isSafeInteger(monto) && monto > 0 ? monto : null;
+}
+const campo = id => document.getElementById(id);
+const mostrar = texto => { campo('resultado').textContent = texto; };
 
-document.getElementById('login').addEventListener('click', function() {
-  const identificador = document.getElementById('identificador').value;
-  const clave = document.getElementById('clave').value;
-  const usuario = validarUsuario(identificador, clave);
-
-  if (usuario) {
-      document.getElementById('menu').style.display = 'block';
-      document.getElementById('resultado').innerHTML = `<p>Bienvenido ${usuario.nombre}</p>`;
-  } else {
-      document.getElementById('resultado').innerHTML = '<p>Error: Identificador o clave incorrectos.</p>';
-  }
+campo('login').addEventListener('click', () => {
+    usuarioActivo = validarUsuario(campo('identificador').value, campo('clave').value) || null;
+    campo('clave').value = '';
+    campo('menu').style.display = usuarioActivo ? 'block' : 'none';
+    mostrar(usuarioActivo ? 'Bienvenido ' + usuarioActivo.nombre : 'Error: Identificador o clave incorrectos.');
 });
 
-
-//Ver Saldo
-document.getElementById('saldo').addEventListener('click', function() {
-  const identificador = document.getElementById('identificador').value;
-  const usuario = validarUsuario(identificador, document.getElementById('clave').value);
-  document.getElementById('resultado').innerHTML = `<p>Su saldo actual es de: $ ${usuario.saldo}</p>`;
+campo('saldo').addEventListener('click', () => {
+    if (!usuarioActivo) return mostrar('Debe iniciar sesión.');
+    mostrar('Su saldo actual es de: $ ' + usuarioActivo.saldo + ' CLP');
 });
 
-
-//Realizar Depósito
-document.getElementById('giro').addEventListener('click', function() {
-  const identificador = document.getElementById('identificador').value;
-  const usuario = validarUsuario(identificador, document.getElementById('clave').value);
-  const monto = prompt('Ingrese el monto a girar:');
-  if (monto <= usuario.saldo) {
-      usuario.saldo -= monto;
-      document.getElementById('resultado').innerHTML = `<p>Giro realizado. Su nuevo saldo es de: $ ${usuario.saldo} </p>`;
-  } else {
-      document.getElementById('resultado').innerHTML = '<p>Error: Fondos insuficientes.</p>';
-  }
+campo('giro').addEventListener('click', () => {
+    if (!usuarioActivo) return mostrar('Debe iniciar sesión.');
+    const monto = leerMonto('Ingrese el monto a girar:');
+    if (monto === null) return mostrar('Operación cancelada o monto inválido.');
+    if (monto > usuarioActivo.saldo) return mostrar('Error: Fondos insuficientes.');
+    usuarioActivo.saldo -= monto;
+    mostrar('Giro realizado. Su nuevo saldo es de: $ ' + usuarioActivo.saldo + ' CLP');
 });
 
-//Realizar Giro
-document.getElementById('deposito').addEventListener('click', function() {
-  const identificador = document.getElementById('identificador').value;
-  const usuario = validarUsuario(identificador, document.getElementById('clave').value);
-  const monto = parseInt(prompt('Ingrese el monto a depositar:'));
-  usuario.saldo += monto;
-  document.getElementById('resultado').innerHTML = `<p>Depósito realizado. Su nuevo saldo es de: $ ${usuario.saldo} CLP</p>`;
+campo('deposito').addEventListener('click', () => {
+    if (!usuarioActivo) return mostrar('Debe iniciar sesión.');
+    const monto = leerMonto('Ingrese el monto a depositar:');
+    if (monto === null || !Number.isSafeInteger(usuarioActivo.saldo + monto)) {
+        return mostrar('Operación cancelada o monto inválido.');
+    }
+    usuarioActivo.saldo += monto;
+    mostrar('Depósito realizado. Su nuevo saldo es de: $ ' + usuarioActivo.saldo + ' CLP');
 });
 
-document.getElementById('salir').addEventListener('click', function() {
-  document.getElementById('menu').style.display = 'none';
-  document.getElementById('resultado').innerHTML = '<p>Sesión finalizada.</p>';
+campo('salir').addEventListener('click', () => {
+    usuarioActivo = null;
+    campo('identificador').value = '';
+    campo('clave').value = '';
+    campo('menu').style.display = 'none';
+    mostrar('Sesión finalizada.');
 });
